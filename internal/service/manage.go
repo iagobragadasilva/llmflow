@@ -139,7 +139,7 @@ func (l Layout) settings(ctx context.Context) map[string]string {
 		}
 		f.Close()
 	}
-	cmd := exec.CommandContext(ctx, l.Bin(), "config", "show", "-o", "env", "--config", l.Config())
+	cmd := exec.CommandContext(ctx, l.Bin(), append(CmdConfigShow, "-o", "env", "--config", l.Config())...)
 	cmd.Env = env
 	out, _ := cmd.Output()
 	vals := map[string]string{}

@@ -159,6 +159,15 @@ func (in *Installer) ensureUser(ctx context.Context) error {
 	return nil
 }
 
+// The commands of the binary the installer runs; a test in internal/cli
+// checks each one exists (capi config is a kind of infrastructure now).
+var (
+	CmdConfigInit     = []string{"server", "config", "init"}
+	CmdConfigValidate = []string{"server", "config", "validate"}
+	CmdConfigShow     = []string{"server", "config", "show"}
+	CmdKeygen         = []string{"server", "keygen"}
+)
+
 // copyBinary puts this binary at Prefix/bin/capi, atomically.
 func (in *Installer) copyBinary(self string) error {
 	dst := in.Bin()
@@ -222,7 +231,7 @@ func (in *Installer) writeConfig(ctx context.Context) error {
 		if in.Docker {
 			engine = "docker"
 		}
-		cmd := exec.CommandContext(ctx, in.Bin(), "config", "init", "-o", in.Config())
+		cmd := exec.CommandContext(ctx, in.Bin(), append(CmdConfigInit, "-o", in.Config())...)
 		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "CAPIVARAFLOW_ADDRESS=" + in.Address,
 			"CAPIVARAFLOW_PORT=" + strconv.Itoa(in.Port), "CAPIVARAFLOW_DATA_DIR=" + in.Data(), "CAPIVARAFLOW_CONTAINER_ENGINE=" + engine}
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -243,7 +252,7 @@ func (in *Installer) writeConfig(ctx context.Context) error {
 		}
 		in.changed = true
 	}
-	if out, err := exec.CommandContext(ctx, in.Bin(), "config", "validate", in.Config()).CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(ctx, in.Bin(), append(CmdConfigValidate, in.Config())...).CombinedOutput(); err != nil {
 		in.warn("%s\nfix %s, then: sudo capi server service restart", strings.TrimSpace(string(out)), in.Config())
 	}
 	return nil
@@ -258,7 +267,7 @@ func (in *Installer) masterKey(ctx context.Context) (encrypted bool, err error) 
 	if exists(KeyPlain) {
 		return false, nil
 	}
-	key, err := exec.CommandContext(ctx, in.Bin(), "keygen").Output()
+	key, err := exec.CommandContext(ctx, in.Bin(), CmdKeygen...).Output()
 	if err != nil {
 		return false, fmt.Errorf("keygen: %w", err)
 	}
